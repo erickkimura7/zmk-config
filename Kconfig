@@ -13,7 +13,7 @@ config ZMK_CUSTOM_STATUS_SCREEN
     bool "Custom 2-line OLED status screen (profile, host, battery of both halves)"
     default y
     depends on ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
-    select LV_OBJ_LABEL
+    select LV_USE_LABEL
     select LV_FONT_MONTSERRAT_14
     imply LV_USE_THEME_MONO
 
