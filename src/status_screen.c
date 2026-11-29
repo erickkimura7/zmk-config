@@ -1,16 +1,26 @@
 /*
  * Custom OLED status screen (SSD1306 128x32, left/central half).
  *
- *   line 1:  <bt> 2 Mac   PC ✓      profile number + name, host connection
- *            <usb> USB              when the output is USB
- *   line 2:  E 87%   D 64%          battery of the left (E) and right (D) half
- *            E 87%   D ✕            right half not connected
+ * Portrait (default, CONFIG_ZMK_STATUS_SCREEN_PORTRAIT): read with the OLED
+ * standing up. Four 32x32 blocks, top to bottom:
+ *     ᛒ 2  /  Mac        profile number + name   (USB: "USB")
+ *     PC   /  ✓ ✕        host connected?          (empty profile: "par")
+ *     E    /  87%        left battery
+ *     D    /  64% | ✕    right battery, ✕ = right half not connected
+ *
+ * LVGL's own sw rotation cannot be used here: the mono SSD1306 driver packs
+ * 8 pixels per byte through set_px_cb, while LVGL rotates the draw buffer as
+ * one lv_color_t per pixel. Instead each block is drawn on a square canvas and
+ * rotated with lv_canvas_transform, like ZMK's nice!view screen does.
+ *
+ * Landscape (CONFIG_ZMK_STATUS_SCREEN_PORTRAIT=n): two text lines.
  *
  * ZMK raises a peripheral battery event with 0% when the right half
  * disconnects, so 0 is shown as "not connected".
  */
 
 #include <stdio.h>
+#include <string.h>
 #include <zephyr/kernel.h>
 #include <lvgl.h>
 
@@ -23,16 +33,18 @@
 #include <zmk/endpoints.h>
 #include <zmk/battery.h>
 
-static lv_obj_t *line_top;
-static lv_obj_t *line_bottom;
-
-/* ---- line 1: profile and host connection ---- */
+/* ---------------------------------------------------------------- state */
 
 struct out_state {
     enum zmk_transport transport;
     uint8_t profile;
     bool connected;
     bool bonded;
+};
+
+struct bat_state {
+    uint8_t left;
+    uint8_t right;
 };
 
 static struct out_state out_get(const zmk_event_t *eh) {
@@ -45,6 +57,17 @@ static struct out_state out_get(const zmk_event_t *eh) {
     };
 }
 
+static uint8_t right_soc;
+
+static struct bat_state bat_get(const zmk_event_t *eh) {
+    const struct zmk_peripheral_battery_state_changed *pev =
+        eh ? as_zmk_peripheral_battery_state_changed(eh) : NULL;
+    if (pev) {
+        right_soc = pev->state_of_charge;
+    }
+    return (struct bat_state){.left = zmk_battery_state_of_charge(), .right = right_soc};
+}
+
 static const char *profile_name(uint8_t index) {
     switch (index) {
     case 0:
@@ -55,6 +78,88 @@ static const char *profile_name(uint8_t index) {
         return "";
     }
 }
+
+#if IS_ENABLED(CONFIG_ZMK_STATUS_SCREEN_PORTRAIT)
+
+/* --------------------------------------------------------- portrait mode */
+
+#define SQ 32
+#define NSQ 4
+
+#define FG (IS_ENABLED(CONFIG_ZMK_STATUS_SCREEN_INVERT) ? lv_color_black() : lv_color_white())
+#define BG (IS_ENABLED(CONFIG_ZMK_STATUS_SCREEN_INVERT) ? lv_color_white() : lv_color_black())
+#define ANGLE (IS_ENABLED(CONFIG_ZMK_STATUS_SCREEN_ROTATE_270) ? 2700 : 900)
+
+static lv_obj_t *squares[NSQ];
+static lv_color_t sqbuf[NSQ][SQ * SQ];
+
+static void rotate_square(lv_obj_t *canvas, lv_color_t *buf) {
+    static lv_color_t tmp[SQ * SQ];
+    memcpy(tmp, buf, sizeof(tmp));
+    lv_img_dsc_t img = {0};
+    img.data = (void *)tmp;
+    img.header.cf = LV_IMG_CF_TRUE_COLOR;
+    img.header.w = SQ;
+    img.header.h = SQ;
+    lv_canvas_fill_bg(canvas, BG, LV_OPA_COVER);
+    lv_canvas_transform(canvas, &img, ANGLE, LV_IMG_ZOOM_NONE, -1, 0, SQ / 2, SQ / 2, false);
+}
+
+static void draw_square(int i, const char *line1, const char *line2) {
+    lv_obj_t *c = squares[i];
+    lv_canvas_fill_bg(c, BG, LV_OPA_COVER);
+    lv_draw_label_dsc_t dsc;
+    lv_draw_label_dsc_init(&dsc);
+    dsc.color = FG;
+    dsc.font = &lv_font_montserrat_12;
+    dsc.align = LV_TEXT_ALIGN_CENTER;
+    lv_canvas_draw_text(c, 0, 1, SQ, &dsc, line1);
+    lv_canvas_draw_text(c, 0, 17, SQ, &dsc, line2);
+    rotate_square(c, sqbuf[i]);
+}
+
+static void out_update(struct out_state s) {
+    char a[12];
+    if (s.transport == ZMK_TRANSPORT_USB) {
+        draw_square(0, LV_SYMBOL_USB, "USB");
+        draw_square(1, "PC", LV_SYMBOL_OK);
+        return;
+    }
+    snprintf(a, sizeof(a), LV_SYMBOL_BLUETOOTH " %u", s.profile + 1);
+    draw_square(0, a, profile_name(s.profile));
+    draw_square(1, "PC", !s.bonded ? "par" : (s.connected ? LV_SYMBOL_OK : LV_SYMBOL_CLOSE));
+}
+
+static void bat_update(struct bat_state s) {
+    char l[8], r[8];
+    snprintf(l, sizeof(l), "%u%%", s.left);
+    draw_square(2, "E", l);
+    if (s.right == 0) {
+        draw_square(3, "D", LV_SYMBOL_CLOSE);
+    } else {
+        snprintf(r, sizeof(r), "%u%%", s.right);
+        draw_square(3, "D", r);
+    }
+}
+
+static void create_widgets(lv_obj_t *screen) {
+    lv_obj_set_style_bg_color(screen, BG, LV_PART_MAIN);
+    for (int i = 0; i < NSQ; i++) {
+        squares[i] = lv_canvas_create(screen);
+        lv_canvas_set_buffer(squares[i], sqbuf[i], SQ, SQ, LV_IMG_CF_TRUE_COLOR);
+        /* Rotated 90° clockwise the text's "up" points to the physical right,
+         * so the first (top) block goes on the right; 270° mirrors that. */
+        int slot = IS_ENABLED(CONFIG_ZMK_STATUS_SCREEN_ROTATE_270) ? i : (NSQ - 1 - i);
+        lv_obj_align(squares[i], LV_ALIGN_TOP_LEFT, slot * SQ, 0);
+    }
+}
+
+#else
+
+/* -------------------------------------------------------- landscape mode */
+
+static lv_obj_t *line_top;
+static lv_obj_t *line_bottom;
 
 static void out_update(struct out_state s) {
     char text[40];
@@ -70,29 +175,6 @@ static void out_update(struct out_state s) {
     lv_label_set_text(line_top, text);
 }
 
-ZMK_DISPLAY_WIDGET_LISTENER(scr_out, struct out_state, out_update, out_get)
-ZMK_SUBSCRIPTION(scr_out, zmk_endpoint_changed);
-/* also raised when the active profile connects or disconnects */
-ZMK_SUBSCRIPTION(scr_out, zmk_ble_active_profile_changed);
-
-/* ---- line 2: battery of both halves ---- */
-
-struct bat_state {
-    uint8_t left;
-    uint8_t right;
-};
-
-static uint8_t right_soc;
-
-static struct bat_state bat_get(const zmk_event_t *eh) {
-    const struct zmk_peripheral_battery_state_changed *pev =
-        eh ? as_zmk_peripheral_battery_state_changed(eh) : NULL;
-    if (pev) {
-        right_soc = pev->state_of_charge;
-    }
-    return (struct bat_state){.left = zmk_battery_state_of_charge(), .right = right_soc};
-}
-
 static void bat_update(struct bat_state s) {
     char text[40];
     if (s.right == 0) {
@@ -103,15 +185,7 @@ static void bat_update(struct bat_state s) {
     lv_label_set_text(line_bottom, text);
 }
 
-ZMK_DISPLAY_WIDGET_LISTENER(scr_bat, struct bat_state, bat_update, bat_get)
-ZMK_SUBSCRIPTION(scr_bat, zmk_battery_state_changed);
-ZMK_SUBSCRIPTION(scr_bat, zmk_peripheral_battery_state_changed);
-
-/* ---- screen ---- */
-
-lv_obj_t *zmk_display_status_screen(void) {
-    lv_obj_t *screen = lv_obj_create(NULL);
-
+static void create_widgets(lv_obj_t *screen) {
     line_top = lv_label_create(screen);
     lv_obj_set_style_text_font(line_top, &lv_font_montserrat_14, LV_PART_MAIN);
     lv_obj_align(line_top, LV_ALIGN_TOP_LEFT, 0, 0);
@@ -119,7 +193,24 @@ lv_obj_t *zmk_display_status_screen(void) {
     line_bottom = lv_label_create(screen);
     lv_obj_set_style_text_font(line_bottom, &lv_font_montserrat_14, LV_PART_MAIN);
     lv_obj_align(line_bottom, LV_ALIGN_BOTTOM_LEFT, 0, 0);
+}
 
+#endif
+
+/* ------------------------------------------------------ listeners/screen */
+
+ZMK_DISPLAY_WIDGET_LISTENER(scr_out, struct out_state, out_update, out_get)
+ZMK_SUBSCRIPTION(scr_out, zmk_endpoint_changed);
+/* also raised when the active profile connects or disconnects */
+ZMK_SUBSCRIPTION(scr_out, zmk_ble_active_profile_changed);
+
+ZMK_DISPLAY_WIDGET_LISTENER(scr_bat, struct bat_state, bat_update, bat_get)
+ZMK_SUBSCRIPTION(scr_bat, zmk_battery_state_changed);
+ZMK_SUBSCRIPTION(scr_bat, zmk_peripheral_battery_state_changed);
+
+lv_obj_t *zmk_display_status_screen(void) {
+    lv_obj_t *screen = lv_obj_create(NULL);
+    create_widgets(screen);
     scr_out_init();
     scr_bat_init();
     return screen;

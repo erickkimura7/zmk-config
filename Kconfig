@@ -17,6 +17,24 @@ config ZMK_CUSTOM_STATUS_SCREEN
     select LV_FONT_MONTSERRAT_14
     imply LV_USE_THEME_MONO
 
+config ZMK_STATUS_SCREEN_PORTRAIT
+    bool "Portrait status screen (read with the OLED standing up)"
+    default y
+    depends on ZMK_CUSTOM_STATUS_SCREEN
+    select LV_USE_IMG
+    select LV_USE_CANVAS
+    select LV_FONT_MONTSERRAT_12
+
+config ZMK_STATUS_SCREEN_ROTATE_270
+    bool "Portrait: rotate the other way (use if the text is upside down)"
+    default n
+    depends on ZMK_STATUS_SCREEN_PORTRAIT
+
+config ZMK_STATUS_SCREEN_INVERT
+    bool "Portrait: dark text on lit background"
+    default n
+    depends on ZMK_STATUS_SCREEN_PORTRAIT
+
 config ZMK_MAC_PROFILE
     bool "Turn the Mac keymap layer on automatically for one BLE profile"
     default y
