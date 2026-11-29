@@ -19,7 +19,6 @@
 #include <zmk/events/ble_active_profile_changed.h>
 #include <zmk/events/endpoint_changed.h>
 #include <zmk/events/battery_state_changed.h>
-#include <zmk/events/peripheral_battery_state_changed.h>
 #include <zmk/ble.h>
 #include <zmk/endpoints.h>
 #include <zmk/battery.h>
