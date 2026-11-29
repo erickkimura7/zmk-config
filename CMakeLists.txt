@@ -11,3 +11,4 @@ endif()
 # Uses ZMK's own headers (zmk/*.h), which are private to the "app" target,
 # so it is compiled into app instead of a separate Zephyr library.
 target_sources_ifdef(CONFIG_ZMK_MAC_PROFILE app PRIVATE src/mac_profile.c)
+target_sources_ifdef(CONFIG_ZMK_CUSTOM_STATUS_SCREEN app PRIVATE src/status_screen.c)

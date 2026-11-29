@@ -9,6 +9,14 @@ config ZMK_FORCE_DCDC_HV_OFF
       during ZMK. On clone boards without the REG0 inductor this can make the
       board unstable on battery. This option writes DCDCEN0 = 0 at boot.
 
+config ZMK_CUSTOM_STATUS_SCREEN
+    bool "Custom 2-line OLED status screen (profile, host, battery of both halves)"
+    default y
+    depends on ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
+    select LV_OBJ_LABEL
+    select LV_FONT_MONTSERRAT_14
+    imply LV_USE_THEME_MONO
+
 config ZMK_MAC_PROFILE
     bool "Turn the Mac keymap layer on automatically for one BLE profile"
     default y
