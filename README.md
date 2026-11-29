@@ -38,6 +38,14 @@ inclusive ao acordar do sono (módulo `src/mac_profile.c`). Na mão: Lower + Rai
 - Lower + Raise + H: manda as teclas pelo **USB**; + J: pelo **Bluetooth**
   (útil para carregar no PC e continuar digitando no outro por Bluetooth).
 
+### Tela OLED (esquerda)
+Firmware `corne_left_oled` (SSD1306 128x32, tela própria em `src/status_screen.c`):
+```
+ᛒ 2 Mac   PC ✓      perfil + se o PC está conectado (USB: "USB"; perfil vazio: "parear")
+E 87%   D 64%       bateria da Esquerda e da Direita (D ✕ = direita desconectada)
+```
+Sem a tela instalada, use o `corne_left` normal.
+
 ### Gravar firmware sem curto no RST
 Lower + Raise + **tecla do canto inferior** (esquerda: SHIFT, direita: CAPW) entra
 no bootloader da metade onde a tecla está e monta o drive `NICENANO`.
