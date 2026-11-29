@@ -4,6 +4,12 @@ include:
   # Firmwares de uso
   - board: nice_nano_v2
     shield: corne_left
+  # Esquerda com a tela OLED (SSD1306 128x32) ligada. Use este quando a OLED
+  # estiver instalada; sem tela, use o corne_left acima.
+  - board: nice_nano_v2
+    shield: corne_left
+    cmake-args: -DCONFIG_ZMK_DISPLAY=y
+    artifact-name: corne_left_oled
   - board: nice_nano_v2
     shield: corne_right
   # Limpa o pareamento BLE (use se as metades nao se conectarem)
