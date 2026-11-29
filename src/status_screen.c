@@ -86,8 +86,11 @@ static const char *profile_name(uint8_t index) {
 #define SQ 32
 #define NSQ 4
 
-#define FG (IS_ENABLED(CONFIG_ZMK_STATUS_SCREEN_INVERT) ? lv_color_black() : lv_color_white())
-#define BG (IS_ENABLED(CONFIG_ZMK_STATUS_SCREEN_INVERT) ? lv_color_white() : lv_color_black())
+/* The Corne devicetree sets "inversion-on" on the SSD1306, so LVGL "white" is
+ * a DARK pixel and "black" is a LIT one. Lit text on a dark background reads
+ * better and saves power (OLED current grows with the number of lit pixels). */
+#define FG (IS_ENABLED(CONFIG_ZMK_STATUS_SCREEN_INVERT) ? lv_color_white() : lv_color_black())
+#define BG (IS_ENABLED(CONFIG_ZMK_STATUS_SCREEN_INVERT) ? lv_color_black() : lv_color_white())
 #define ANGLE (IS_ENABLED(CONFIG_ZMK_STATUS_SCREEN_ROTATE_270) ? 2700 : 900)
 
 static lv_obj_t *squares[NSQ];

@@ -31,7 +31,7 @@ config ZMK_STATUS_SCREEN_ROTATE_270
     depends on ZMK_STATUS_SCREEN_PORTRAIT
 
 config ZMK_STATUS_SCREEN_INVERT
-    bool "Portrait: dark text on lit background"
+    bool "Portrait: dark text on a lit background (uses more power)"
     default n
     depends on ZMK_STATUS_SCREEN_PORTRAIT
 
