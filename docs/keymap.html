@@ -119,6 +119,7 @@ td:first-child { font-family: var(--font-key); font-weight: 700; white-space: no
       <button class="tab" role="tab" id="tab-all" data-layer="all" style="--c: var(--fg)">Todas</button>
       <button class="tab" role="tab" id="tab-base" data-layer="base" style="--c: var(--base)">Base</button>
       <button class="tab" role="tab" id="tab-lower" data-layer="lower" style="--c: var(--lower)">Lower</button>
+      <button class="tab" role="tab" id="tab-maclower" data-layer="maclower" style="--c: var(--lower)">Lower (Mac)</button>
       <button class="tab" role="tab" id="tab-raise" data-layer="raise" style="--c: var(--raise)">Raise</button>
       <button class="tab" role="tab" id="tab-adjust" data-layer="adjust" style="--c: var(--adjust)">Lower + Raise</button>
     </div>
@@ -179,6 +180,7 @@ td:first-child { font-family: var(--font-key); font-weight: 700; white-space: no
         <tr><td>Esquerda</td><td><span class="kbd">Lower</span> + <span class="kbd">Raise</span> + <span class="kbd">Shift</span> (canto inferior esquerdo)</td></tr>
         <tr><td>Direita</td><td><span class="kbd">Lower</span> + <span class="kbd">Raise</span> + <span class="kbd">CAPW</span> (canto inferior direito)</td></tr>
         <tr><td>Depois</td><td>Aparece o drive <span class="kbd">NICENANO</span>. Copie o .uf2 da metade certa.</td></tr>
+        <tr><td>Gravado agora</td><td>Esquerda <span class="kbd">59D4…</span>: keymap v2 com perfil Mac. Direita <span class="kbd">91D1…</span>: firmware normal. (29/11)</td></tr>
         <tr><td>Reiniciar metade</td><td><span class="kbd">Lower</span> + <span class="kbd">Raise</span> + <span class="kbd">Z</span> (esq.) ou <span class="kbd">/</span> (dir.)</td></tr>
       </table>
     </section>
@@ -214,6 +216,12 @@ const L = {
     [X,["Desfaz"],["Recorta"],["Copia"],["Cola"],X,["Home"],["PgDn"],["PgUp"],["End"],["Desk ←"],["Desk →"]],
     [X,X,X,X,X,X],
   ],
+  maclower: [
+    [X,["1"],["2"],["3"],["4"],["5"],["6"],["7"],["8"],["9"],["0"],["Del"]],
+    [X,["Cmd"],["Option"],["Control"],["Shift"],X,["←"],["↓"],["↑"],["→"],["Aba ←","iTerm ⌘⇧["],["Aba →","iTerm ⌘⇧]"]],
+    [X,["⌘Z"],["⌘X"],["⌘C"],["⌘V"],X,["⌘←","início"],["PgDn"],["PgUp"],["⌘→","fim"],["Space ←"],["Space →"]],
+    [X,X,X,X,X,X],
+  ],
   raise: [
     [["`","",1],["!"],["@"],["#"],["$"],["%"],["^","",1],["&"],["*"],["("],[")"],["⌫"]],
     [["~","",1],["<"],[">"],["{"],["["],["("],[")"],["]"],["}"],["-"],["="],["|"]],
@@ -227,13 +235,14 @@ const L = {
     [X,X,X,X,X,X],
   ],
 };
-const COLORS = { base: "var(--base)", lower: "var(--lower)", raise: "var(--raise)", adjust: "var(--adjust)" };
-const PREFIX = { base: "", lower: "Lower + ", raise: "Raise + ", adjust: "Lower + Raise + " };
-const HELD = { lower: ["3:1"], raise: ["3:4"], adjust: ["3:1", "3:4"] };
+const COLORS = { base: "var(--base)", lower: "var(--lower)", maclower: "var(--lower)", raise: "var(--raise)", adjust: "var(--adjust)" };
+const PREFIX = { base: "", lower: "Lower + ", maclower: "no perfil Mac: Lower + ", raise: "Raise + ", adjust: "Lower + Raise + " };
+const HELD = { lower: ["3:1"], maclower: ["3:1"], raise: ["3:4"], adjust: ["3:1", "3:4"] };
 const NOTES = {
   all: "Cada tecla: base (grande), Lower (verde, embaixo à esquerda) e Raise (laranja, embaixo à direita).",
   base: "ESC: tocar = Esc, segurar = Ctrl (Control no Mac). Polegar esquerdo de fora = Win/Cmd, direito de fora = Alt/Option.",
   lower: "Segure LOWER (polegar esquerdo do meio). No perfil Mac, Z X C V, Home/End, Aba e Desk mudam sozinhos para os atalhos do Mac.",
+  maclower: "Lower no perfil 2 (trabalho/Mac): os atalhos viram os do macOS sozinhos. Cmd também fica no polegar esquerdo de fora.",
   raise: "Segure RAISE (polegar direito do meio). ° = tecla morta: aperte Espaço depois para sair sozinha.",
   adjust: "Segure LOWER e RAISE juntos. Boot = gravar firmware na metade da tecla. MAC = liga/desliga o modo Mac.",
 };
@@ -327,7 +336,7 @@ function search(raw) {
   }
   const want = ALIAS[lower] || q0;
   const found = [];
-  for (const layer of ["base", "lower", "raise", "adjust"]) {
+  for (const layer of ["base", "lower", "raise", "adjust", "maclower"]) {
     L[layer].forEach((row, r) => row.forEach((k, c) => {
       if (!k) return;
       const lab = k[0], hold = k[1] || "";
