@@ -3,8 +3,9 @@
  *
  * Portrait (default, CONFIG_ZMK_STATUS_SCREEN_PORTRAIT): read with the OLED
  * standing up. Four 32x32 blocks, top to bottom:
- *     ᛒ 2  /  Mac        profile number + name   (USB: "USB")
- *     PC   /  ✓ ✕        host connected?          (empty profile: "par")
+ *     ᛒ 2  /  Mac|Win    profile number + current mode (Mac layer on/off)
+ *     PC ✓ /  Base|Lwr.. host connected (USB: "USB", empty profile: "?") +
+ *                        layer; this block lights up while a layer is held
  *     E    /  87%        left battery
  *     D    /  64% | ✕    right battery, ✕ = right half not connected
  *
@@ -29,6 +30,8 @@
 #include <zmk/events/ble_active_profile_changed.h>
 #include <zmk/events/endpoint_changed.h>
 #include <zmk/events/battery_state_changed.h>
+#include <zmk/events/layer_state_changed.h>
+#include <zmk/keymap.h>
 #include <zmk/ble.h>
 #include <zmk/endpoints.h>
 #include <zmk/battery.h>
@@ -40,7 +43,29 @@ struct out_state {
     uint8_t profile;
     bool connected;
     bool bonded;
+    bool mac;            /* Mac layer active (profile 2 or manual toggle) */
+    const char *layer;   /* NULL = base layer */
 };
+
+/* Layer numbers must match config/corne.keymap */
+#define L_MAC 1
+#define L_LOWER 2
+#define L_RAISE 3
+#define L_MAC_LOWER 4
+#define L_ADJUST 5
+
+static const char *layer_label(void) {
+    if (zmk_keymap_layer_active(L_ADJUST)) {
+        return "Adj";
+    }
+    if (zmk_keymap_layer_active(L_RAISE)) {
+        return "Rse";
+    }
+    if (zmk_keymap_layer_active(L_LOWER) || zmk_keymap_layer_active(L_MAC_LOWER)) {
+        return "Lwr";
+    }
+    return NULL;
+}
 
 struct bat_state {
     uint8_t left;
@@ -54,6 +79,8 @@ static struct out_state out_get(const zmk_event_t *eh) {
         .profile = zmk_ble_active_profile_index(),
         .connected = zmk_ble_active_profile_is_connected(),
         .bonded = !zmk_ble_active_profile_is_open(),
+        .mac = zmk_keymap_layer_active(L_MAC),
+        .layer = layer_label(),
     };
 }
 
@@ -68,7 +95,7 @@ static struct bat_state bat_get(const zmk_event_t *eh) {
     return (struct bat_state){.left = zmk_battery_state_of_charge(), .right = right_soc};
 }
 
-static const char *profile_name(uint8_t index) {
+static __attribute__((unused)) const char *profile_name(uint8_t index) {
     switch (index) {
     case 0:
         return "Win";
@@ -96,7 +123,7 @@ static const char *profile_name(uint8_t index) {
 static lv_obj_t *squares[NSQ];
 static lv_color_t sqbuf[NSQ][SQ * SQ];
 
-static void rotate_square(lv_obj_t *canvas, lv_color_t *buf) {
+static void rotate_square(lv_obj_t *canvas, lv_color_t *buf, bool lit) {
     static lv_color_t tmp[SQ * SQ];
     memcpy(tmp, buf, sizeof(tmp));
     lv_img_dsc_t img = {0};
@@ -104,33 +131,41 @@ static void rotate_square(lv_obj_t *canvas, lv_color_t *buf) {
     img.header.cf = LV_IMG_CF_TRUE_COLOR;
     img.header.w = SQ;
     img.header.h = SQ;
-    lv_canvas_fill_bg(canvas, BG, LV_OPA_COVER);
+    lv_canvas_fill_bg(canvas, lit ? FG : BG, LV_OPA_COVER);
     lv_canvas_transform(canvas, &img, ANGLE, LV_IMG_ZOOM_NONE, -1, 0, SQ / 2, SQ / 2, false);
 }
 
-static void draw_square(int i, const char *line1, const char *line2) {
+static void draw_square_ex(int i, const char *line1, const char *line2, bool lit) {
     lv_obj_t *c = squares[i];
-    lv_canvas_fill_bg(c, BG, LV_OPA_COVER);
+    lv_canvas_fill_bg(c, lit ? FG : BG, LV_OPA_COVER);
     lv_draw_label_dsc_t dsc;
     lv_draw_label_dsc_init(&dsc);
-    dsc.color = FG;
+    dsc.color = lit ? BG : FG;
     dsc.font = &lv_font_montserrat_12;
     dsc.align = LV_TEXT_ALIGN_CENTER;
     lv_canvas_draw_text(c, 0, 1, SQ, &dsc, line1);
     lv_canvas_draw_text(c, 0, 17, SQ, &dsc, line2);
-    rotate_square(c, sqbuf[i]);
+    rotate_square(c, sqbuf[i], lit);
+}
+
+static void draw_square(int i, const char *line1, const char *line2) {
+    draw_square_ex(i, line1, line2, false);
 }
 
 static void out_update(struct out_state s) {
-    char a[12];
+    char a[12], b[12];
+    const char *mode = s.mac ? "Mac" : "Win";
     if (s.transport == ZMK_TRANSPORT_USB) {
-        draw_square(0, LV_SYMBOL_USB, "USB");
-        draw_square(1, "PC", LV_SYMBOL_OK);
-        return;
+        draw_square(0, LV_SYMBOL_USB, mode);
+        snprintf(b, sizeof(b), "USB");
+    } else {
+        snprintf(a, sizeof(a), LV_SYMBOL_BLUETOOTH " %u", s.profile + 1);
+        draw_square(0, a, mode);
+        snprintf(b, sizeof(b), "PC %s",
+                 !s.bonded ? "?" : (s.connected ? LV_SYMBOL_OK : LV_SYMBOL_CLOSE));
     }
-    snprintf(a, sizeof(a), LV_SYMBOL_BLUETOOTH " %u", s.profile + 1);
-    draw_square(0, a, profile_name(s.profile));
-    draw_square(1, "PC", !s.bonded ? "par" : (s.connected ? LV_SYMBOL_OK : LV_SYMBOL_CLOSE));
+    /* Layer block lights up while Lower / Raise / Adjust is held. */
+    draw_square_ex(1, b, s.layer ? s.layer : "Base", s.layer != NULL);
 }
 
 static void bat_update(struct bat_state s) {
@@ -172,8 +207,9 @@ static void out_update(struct out_state s) {
         snprintf(text, sizeof(text), LV_SYMBOL_BLUETOOTH " %u %s  parear", s.profile + 1,
                  profile_name(s.profile));
     } else {
-        snprintf(text, sizeof(text), LV_SYMBOL_BLUETOOTH " %u %s  PC %s", s.profile + 1,
-                 profile_name(s.profile), s.connected ? LV_SYMBOL_OK : LV_SYMBOL_CLOSE);
+        snprintf(text, sizeof(text), LV_SYMBOL_BLUETOOTH " %u %s %s %s", s.profile + 1,
+                 s.mac ? "Mac" : "Win", s.connected ? LV_SYMBOL_OK : LV_SYMBOL_CLOSE,
+                 s.layer ? s.layer : "");
     }
     lv_label_set_text(line_top, text);
 }
@@ -206,6 +242,7 @@ ZMK_DISPLAY_WIDGET_LISTENER(scr_out, struct out_state, out_update, out_get)
 ZMK_SUBSCRIPTION(scr_out, zmk_endpoint_changed);
 /* also raised when the active profile connects or disconnects */
 ZMK_SUBSCRIPTION(scr_out, zmk_ble_active_profile_changed);
+ZMK_SUBSCRIPTION(scr_out, zmk_layer_state_changed);
 
 ZMK_DISPLAY_WIDGET_LISTENER(scr_bat, struct bat_state, bat_update, bat_get)
 ZMK_SUBSCRIPTION(scr_bat, zmk_battery_state_changed);
