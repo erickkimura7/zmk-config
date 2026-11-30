@@ -67,10 +67,18 @@ header p { margin: 6px 0 0; color: var(--muted); max-width: 65ch; }
 .answer .combo { font-family: var(--font-key); color: var(--fg); }
 
 /* teclado */
-.board { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; overflow-x: auto; }
-.kb { display: grid; grid-template-columns: repeat(6, var(--k)) 34px repeat(6, var(--k)); gap: 6px; --k: 64px; width: max-content; margin: 0 auto; }
+.board { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; touch-action: pan-y; }
+/* Duas metades: lado a lado quando cabe, uma em cima da outra no celular em pé.
+   --k = tamanho da tecla, calculado pela largura da tela. */
+.kb { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 34px;
+      --k: clamp(36px, calc((100vw - 150px) / 12.6), 64px); }
+.half { display: grid; grid-template-columns: repeat(6, var(--k)); gap: 6px; }
+.half-label { grid-column: 1 / -1; font: 600 11px var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+@media (max-width: 640px) and (orientation: portrait) {
+  .kb { --k: clamp(36px, calc((100vw - 100px) / 6), 64px); gap: 12px; }
+}
 .key {
-  height: var(--k); border-radius: 9px; background: var(--cap); border: 1px solid var(--cap-edge);
+  height: var(--k); font-size: clamp(11px, calc(var(--k) * 0.25), 15px) !important; border-radius: 9px; background: var(--cap); border: 1px solid var(--cap-edge);
   box-shadow: 0 2px 0 var(--cap-edge); position: relative; display: flex; align-items: center; justify-content: center;
   font-family: var(--font-key); font-weight: 700; font-size: 15px; text-align: center; line-height: 1.1; padding: 3px;
 }
@@ -89,8 +97,6 @@ header p { margin: 6px 0 0; color: var(--muted); max-width: 65ch; }
 .key.multi .l-base { color: var(--base); font-size: 13px; }
 .key.multi .l-lower { color: var(--lower); }
 .key.multi .l-raise { color: var(--raise); text-align: right; }
-.gap { }
-.thumbs-l { grid-column: 4 / span 3; display: contents; }
 .legend { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; margin-top: 14px; font-size: 13px; color: var(--muted); }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--c); margin-right: 6px; vertical-align: -1px; }
 .note { text-align: center; font-size: 13px; color: var(--muted); margin: 10px 0 0; }
@@ -104,7 +110,26 @@ td { padding: 6px 4px; border-top: 1px solid var(--line); vertical-align: top; }
 tr:first-child td { border-top: 0; }
 td:first-child { font-family: var(--font-key); font-weight: 700; white-space: nowrap; width: 40%; }
 .kbd { font-family: var(--font-key); font-size: 13px; background: var(--cap); border: 1px solid var(--cap-edge); border-radius: 5px; padding: 0 5px; white-space: nowrap; }
-@media (max-width: 720px) { .kb { --k: 52px; } .key { font-size: 13px; } }
+.key.multi .l-base { font-size: clamp(11px, calc(var(--k) * 0.22), 13px); }
+.key.multi .l-lower, .key.multi .l-raise { font-size: clamp(9px, calc(var(--k) * 0.18), 11px); }
+
+/* barra fixa no topo: abas + botões */
+.controls { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 8px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.tool { font: 600 13px var(--font-body); padding: 6px 12px; border-radius: 8px; cursor: pointer;
+        border: 1.5px solid var(--line); background: var(--surface); color: var(--fg); }
+.tool[aria-pressed="true"] { border-color: var(--fg); background: var(--fg); color: var(--bg); }
+.tool:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.swipe-hint { text-align: center; font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+@media (max-width: 640px) {
+  .tab { font-size: 13px; padding: 6px 10px; }
+  .wrap { gap: 16px; }
+  header h1 { font-size: 24px; }
+}
+/* Modo guia: só abas, busca e teclado */
+body.guide header, body.guide .grid2, body.guide .answer:empty { display: none; }
+body.guide .wrap { gap: 10px; }
 @media (prefers-reduced-motion: no-preference) { .key { transition: background .12s, border-color .12s; } }
 /* tela OLED (simulação da SSD1306 em pé) */
 .oled-wrap { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
@@ -135,6 +160,11 @@ td:first-child { font-family: var(--font-key); font-weight: 700; white-space: no
       <button class="tab" role="tab" id="tab-raise" data-layer="raise" style="--c: var(--raise)">Raise</button>
       <button class="tab" role="tab" id="tab-adjust" data-layer="adjust" style="--c: var(--adjust)">Lower + Raise</button>
     </div>
+    <div class="tools">
+      <button class="tool" id="btn-guide" type="button" aria-pressed="false">Modo guia</button>
+      <button class="tool" id="btn-full" type="button" aria-pressed="false">Tela cheia</button>
+      <button class="tool" id="btn-wake" type="button" aria-pressed="false">Manter tela ligada</button>
+    </div>
     <div class="search">
       <input id="q" type="text" placeholder="Onde está... ex.: {  F5  ç  =>  setas" aria-label="Procurar tecla ou símbolo" autocomplete="off">
     </div>
@@ -145,6 +175,7 @@ td:first-child { font-family: var(--font-key); font-weight: 700; white-space: no
     <div class="kb" id="kb"></div>
     <div class="legend" id="legend"></div>
     <p class="note" id="note"></p>
+    <p class="swipe-hint">No celular: deslize o dedo sobre o teclado para trocar de camada.</p>
   </div>
 
   <div class="grid2">
@@ -305,18 +336,16 @@ function keyId(r, c) { return r + ":" + c; }
 function render() {
   const kb = document.getElementById("kb");
   kb.innerHTML = "";
-  const rows = [0, 1, 2];
-  rows.forEach(r => {
-    for (let c = 0; c < 12; c++) {
-      if (c === 6) kb.appendChild(Object.assign(document.createElement("div"), { className: "gap" }));
-      kb.appendChild(makeKey(r, c));
-    }
-  });
-  // polegares: colunas 4-6 e 8-10 da grade (deixa 3 vazias de cada lado)
-  for (let i = 0; i < 3; i++) kb.appendChild(Object.assign(document.createElement("div")));
-  for (let c = 0; c < 6; c++) {
-    if (c === 3) kb.appendChild(Object.assign(document.createElement("div"), { className: "gap" }));
-    kb.appendChild(makeKey(3, c));
+  const spacer = () => document.createElement("div");
+  for (const side of ["left", "right"]) {
+    const half = Object.assign(document.createElement("div"), { className: "half" });
+    half.appendChild(Object.assign(document.createElement("div"), { className: "half-label", textContent: side === "left" ? "Esquerda" : "Direita" }));
+    const c0 = side === "left" ? 0 : 6;
+    for (let r = 0; r < 3; r++) for (let c = c0; c < c0 + 6; c++) half.appendChild(makeKey(r, c));
+    // polegares: 3 à direita na metade esquerda, 3 à esquerda na metade direita
+    if (side === "left") { for (let i = 0; i < 3; i++) half.appendChild(spacer()); for (let c = 0; c < 3; c++) half.appendChild(makeKey(3, c)); }
+    else { for (let c = 3; c < 6; c++) half.appendChild(makeKey(3, c)); for (let i = 0; i < 3; i++) half.appendChild(spacer()); }
+    kb.appendChild(half);
   }
   document.getElementById("note").textContent = NOTES[current];
   const legend = document.getElementById("legend");
@@ -396,5 +425,65 @@ document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () =>
   render();
 }));
 document.getElementById("q").addEventListener("input", e => search(e.target.value));
+
+// Modo guia (lembrado neste navegador)
+const btnGuide = document.getElementById("btn-guide");
+function setGuide(on) {
+  document.body.classList.toggle("guide", on);
+  btnGuide.setAttribute("aria-pressed", on);
+  try { localStorage.setItem("corne-guide", on ? "1" : "0"); } catch (e) {}
+}
+btnGuide.addEventListener("click", () => setGuide(!document.body.classList.contains("guide")));
+try { if (localStorage.getItem("corne-guide") === "1") setGuide(true); } catch (e) {}
+
+// Tela cheia (some navegadores, como o Safari do iPhone, não permitem)
+const btnFull = document.getElementById("btn-full");
+const fsEl = document.documentElement;
+if (!(fsEl.requestFullscreen || fsEl.webkitRequestFullscreen)) btnFull.hidden = true;
+btnFull.addEventListener("click", async () => {
+  try {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    } else {
+      await (fsEl.requestFullscreen || fsEl.webkitRequestFullscreen).call(fsEl);
+    }
+  } catch (e) { btnFull.hidden = true; }
+});
+document.addEventListener("fullscreenchange", () => btnFull.setAttribute("aria-pressed", !!document.fullscreenElement));
+
+// Manter a tela do celular ligada enquanto a página estiver aberta
+const btnWake = document.getElementById("btn-wake");
+let wakeLock = null, wantWake = false;
+if (!("wakeLock" in navigator)) btnWake.hidden = true;
+async function lockScreen() {
+  try {
+    wakeLock = await navigator.wakeLock.request("screen");
+    btnWake.setAttribute("aria-pressed", "true");
+    wakeLock.addEventListener("release", () => { if (!wantWake) btnWake.setAttribute("aria-pressed", "false"); });
+  } catch (e) { wantWake = false; btnWake.setAttribute("aria-pressed", "false"); btnWake.textContent = "Tela ligada indisponível"; btnWake.disabled = true; }
+}
+btnWake.addEventListener("click", async () => {
+  wantWake = !wantWake;
+  if (wantWake) await lockScreen();
+  else { try { await wakeLock?.release(); } catch (e) {} wakeLock = null; btnWake.setAttribute("aria-pressed", "false"); }
+});
+document.addEventListener("visibilitychange", () => { if (wantWake && document.visibilityState === "visible") lockScreen(); });
+
+// Deslizar o dedo no teclado troca de camada
+const ORDER = ["all", "base", "lower", "maclower", "raise", "adjust"];
+let touchX = null, touchY = null;
+const board = document.querySelector(".board");
+board.addEventListener("touchstart", e => { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; }, { passive: true });
+board.addEventListener("touchend", e => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX, dy = e.changedTouches[0].clientY - touchY;
+  touchX = null;
+  if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  const i = ORDER.indexOf(current);
+  current = ORDER[(i + (dx < 0 ? 1 : ORDER.length - 1)) % ORDER.length];
+  try { localStorage.setItem("corne-layer", current); } catch (e) {}
+  render();
+}, { passive: true });
+
 render();
 </script>
