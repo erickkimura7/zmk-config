@@ -37,6 +37,7 @@
   --hit: #8a6d00; --hit-fg: #fff6d6; color-scheme: dark;
 }
 * { box-sizing: border-box; }
+.key, .kbd, .chip, .combo, .search input, .oled, td:first-child { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
 body {
   background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
@@ -127,6 +128,26 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   .wrap { gap: 16px; }
   header h1 { font-size: 24px; }
 }
+/* Modo deitado: só abas + teclado em tela cheia, teclas grandes.
+   .rot = celular em pé com o conteúdo girado 90° (quando não dá para girar a tela). */
+body.land { overflow: hidden; }
+body.land .wrap {
+  position: fixed; z-index: 20; background: var(--bg); max-width: none; margin: 0;
+  display: flex; flex-direction: column; gap: 8px; overflow: hidden;
+  --W: 100vw; --H: 100vh; width: var(--W); height: var(--H); top: 0; left: 0;
+  padding: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px));
+}
+body.land.rot .wrap { --W: 100vh; --H: 100vw; left: 100vw; transform-origin: top left; transform: rotate(90deg); }
+body.land header, body.land .grid2, body.land .answer, body.land .search, body.land .legend,
+body.land .note, body.land .swipe-hint, body.land #btn-guide, body.land #btn-full, body.land #btn-wake { display: none !important; }
+body.land .controls { position: static; padding-block: 0; flex-wrap: nowrap; gap: 8px; }
+body.land .tabs { flex-wrap: nowrap; overflow-x: auto; gap: 4px; }
+body.land .tab { font-size: 12px; padding: 4px 9px; white-space: nowrap; }
+body.land .board { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px; }
+body.land .kb { flex-wrap: nowrap; gap: 0 calc(var(--k) * 0.55);
+  --k: min(calc((var(--W) - 70px) / 12.9), calc((var(--H) - 110px) / 4.6), 78px); }
+body.land .half-label { display: none; }
+
 /* Modo guia: só abas, busca e teclado */
 body.guide header, body.guide .grid2, body.guide .answer:empty { display: none; }
 body.guide .wrap { gap: 10px; }
@@ -161,6 +182,7 @@ body.guide .wrap { gap: 10px; }
       <button class="tab" role="tab" id="tab-adjust" data-layer="adjust" style="--c: var(--adjust)">Lower + Raise</button>
     </div>
     <div class="tools">
+      <button class="tool" id="btn-land" type="button" aria-pressed="false">Deitar</button>
       <button class="tool" id="btn-guide" type="button" aria-pressed="false">Modo guia</button>
       <button class="tool" id="btn-full" type="button" aria-pressed="false">Tela cheia</button>
       <button class="tool" id="btn-wake" type="button" aria-pressed="false">Manter tela ligada</button>
@@ -273,18 +295,18 @@ const L = {
     [["TAB"],["Q"],["W"],["E"],["R"],["T"],["Y"],["U"],["I"],["O"],["P"],["⌫"]],
     [["ESC","segurar: Ctrl"],["A"],["S"],["D"],["F"],["G"],["H"],["J"],["K"],["L"],[";"],["'","",1]],
     [["Shift"],["Z"],["X"],["C"],["V"],["B"],["N"],["M"],[","],["."],["/"],["CAPW"]],
-    [["Win","Cmd no Mac"],["LOWER"],["Espaço"],["Enter"],["RAISE"],["Alt","Option no Mac"]],
+    [["Win","Cmd no Mac"],["LOWER"],["Space"],["Enter"],["RAISE"],["Alt","Option no Mac"]],
   ],
   lower: [
     [X,["1"],["2"],["3"],["4"],["5"],["6"],["7"],["8"],["9"],["0"],["Del"]],
-    [X,["Win"],["Alt"],["Ctrl"],["Shift"],X,["←"],["↓"],["↑"],["→"],["Aba ←"],["Aba →"]],
-    [X,["Desfaz"],["Recorta"],["Copia"],["Cola"],X,["Home"],["PgDn"],["PgUp"],["End"],["Desk ←"],["Desk →"]],
+    [X,["Win"],["Alt"],["Ctrl"],["Shift"],X,["←"],["↓"],["↑"],["→"],["Aba←"],["Aba→"]],
+    [X,["Undo"],["Cut"],["Copy"],["Paste"],X,["Home"],["PgDn"],["PgUp"],["End"],["Desk←"],["Desk→"]],
     [X,X,X,X,X,X],
   ],
   maclower: [
     [X,["1"],["2"],["3"],["4"],["5"],["6"],["7"],["8"],["9"],["0"],["Del"]],
-    [X,["Cmd"],["Option"],["Control"],["Shift"],X,["←"],["↓"],["↑"],["→"],["Aba ←","iTerm ⌘⇧["],["Aba →","iTerm ⌘⇧]"]],
-    [X,["⌘Z"],["⌘X"],["⌘C"],["⌘V"],X,["⌘←","início"],["PgDn"],["PgUp"],["⌘→","fim"],["Space ←"],["Space →"]],
+    [X,["Cmd"],["Option"],["Control"],["Shift"],X,["←"],["↓"],["↑"],["→"],["Aba←","iTerm ⌘⇧["],["Aba→","iTerm ⌘⇧]"]],
+    [X,["⌘Z"],["⌘X"],["⌘C"],["⌘V"],X,["⌘←","início"],["PgDn"],["PgUp"],["⌘→","fim"],["Desk←","Space"],["Desk→","Space"]],
     [X,X,X,X,X,X],
   ],
   raise: [
@@ -313,11 +335,11 @@ const NOTES = {
 };
 // Palavras extras para a busca
 const ALIAS = {
-  "copiar": "Copia", "copy": "Copia", "colar": "Cola", "paste": "Cola", "recortar": "Recorta", "cut": "Recorta",
-  "desfazer": "Desfaz", "undo": "Desfaz", "setas": "←", "seta": "←", "esquerda": "←", "direita": "→", "cima": "↑", "baixo": "↓",
-  "delete": "Del", "apagar": "⌫", "backspace": "⌫", "bksp": "⌫", "enter": "Enter", "espaco": "Espaço", "space": "Espaço",
+  "copiar": "Copy", "copy": "Copy", "colar": "Paste", "paste": "Paste", "recortar": "Cut", "cut": "Cut",
+  "desfazer": "Undo", "undo": "Undo", "setas": "←", "seta": "←", "esquerda": "←", "direita": "→", "cima": "↑", "baixo": "↓",
+  "delete": "Del", "apagar": "⌫", "backspace": "⌫", "bksp": "⌫", "enter": "Enter", "espaco": "Space", "espaço": "Space", "space": "Space",
   "volume": "Vol+", "mudo": "Mudo", "mute": "Mudo", "print": "PrtSc", "bootloader": "Boot", "boot": "Boot", "bluetooth": "BT1",
-  "usb": "USB", "ble": "BLE", "aba": "Aba →", "tab": "Aba →", "desktop": "Desk →", "area de trabalho": "Desk →", "space": "Desk →", "ctrl": "ESC", "control": "ESC", "cmd": "Win", "command": "Win", "win": "Win", "alt": "Alt", "option": "Alt", "mac": "MAC", "modo mac": "MAC", "caps": "CAPW", "maiusculas": "CAPW", "pipe": "|", "crase": "`", "til": "~", "circunflexo": "^",
+  "usb": "USB", "ble": "BLE", "aba": "Aba→", "tab": "Aba→", "desktop": "Desk→", "area de trabalho": "Desk→", "spaces": "Desk→", "ctrl": "ESC", "control": "ESC", "cmd": "Win", "command": "Win", "win": "Win", "alt": "Alt", "option": "Alt", "mac": "MAC", "modo mac": "MAC", "caps": "CAPW", "maiusculas": "CAPW", "pipe": "|", "crase": "`", "til": "~", "circunflexo": "^",
   "aspas": '"', "apostrofo": "'", "barra": "/", "contrabarra": "\\", "walrus": ":=", "arrow": "=>",
 };
 const ACCENTS = {
@@ -476,7 +498,9 @@ const board = document.querySelector(".board");
 board.addEventListener("touchstart", e => { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; }, { passive: true });
 board.addEventListener("touchend", e => {
   if (touchX === null) return;
-  const dx = e.changedTouches[0].clientX - touchX, dy = e.changedTouches[0].clientY - touchY;
+  let dx = e.changedTouches[0].clientX - touchX, dy = e.changedTouches[0].clientY - touchY;
+  // conteúdo girado 90°: o "horizontal" do teclado é o vertical da tela
+  if (document.body.classList.contains("rot")) [dx, dy] = [dy, -dx];
   touchX = null;
   if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
   const i = ORDER.indexOf(current);
@@ -484,6 +508,34 @@ board.addEventListener("touchend", e => {
   try { localStorage.setItem("corne-layer", current); } catch (e) {}
   render();
 }, { passive: true });
+
+// Modo deitado
+const btnLand = document.getElementById("btn-land");
+function updateRotation() {
+  const on = document.body.classList.contains("land");
+  document.body.classList.toggle("rot", on && window.innerHeight > window.innerWidth);
+}
+async function setLand(on) {
+  document.body.classList.toggle("land", on);
+  btnLand.setAttribute("aria-pressed", on);
+  btnLand.textContent = on ? "Voltar" : "Deitar";
+  if (on) {
+    // Android: tela cheia + travar na horizontal. Se falhar, o conteúdo é girado por CSS.
+    try { await (fsEl.requestFullscreen || fsEl.webkitRequestFullscreen).call(fsEl); } catch (e) {}
+    try { await screen.orientation.lock("landscape"); } catch (e) {}
+    if (!wantWake && "wakeLock" in navigator) { wantWake = true; lockScreen(); }
+  } else {
+    try { screen.orientation.unlock(); } catch (e) {}
+    try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {}
+  }
+  updateRotation();
+  setTimeout(updateRotation, 400);   // a rotação real da tela demora um pouco
+}
+btnLand.addEventListener("click", () => setLand(!document.body.classList.contains("land")));
+window.addEventListener("resize", updateRotation);
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && document.body.classList.contains("land")) updateRotation();
+});
 
 render();
 </script>
