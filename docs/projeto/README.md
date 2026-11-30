@@ -14,12 +14,12 @@ e como foram resolvidos. Comece por aqui.
 Página de consulta do keymap (com busca): https://claude.ai/artifact/XqU8KSTQ6J4SiysTb5BNHh
 (cópia local: `docs/keymap.html`).
 
-## Estado atual (29/11/2026, 23:51)
+## Estado atual (30/11/2026, manhã)
 
 | Metade | nice!nano | Firmware gravado |
 |---|---|---|
 | Esquerda (central) | `59D4C84C97C04302` | `corne_left_oled` — keymap v2, perfil Mac, tela OLED em pé |
-| Direita (periférica) | `91D120EB984F9278` | `corne_right_logging_nosleep` — **teste**: com log USB e sem sono profundo |
+| Direita (periférica) | `91D120EB984F9278` | `corne_right_logging_nosleep` → voltar para `corne_right_logging` (com sono) após carregar (30/11) |
 
 - Repositório: https://github.com/erickkimura7/zmk-config (público), ZMK fixado na **v0.3**,
   compilado pelo GitHub Actions a cada push.
@@ -29,11 +29,10 @@ Página de consulta do keymap (com busca): https://claude.ai/artifact/XqU8KSTQ6J
 ## Em aberto
 
 1. **Tecla N da direita trava** (fica "apertada" sozinha, gera N fantasma ao apertar M , . / CAPW,
-   para de responder). Acontece depois de **muito tempo parado**. Teste em andamento: direita
-   sem sono profundo durante a noite de 29→30/11. Ver [problemas.md](problemas.md#11-tecla-n-travada--n-fantasma).
-   - Se o N funcionar de manhã: o sono profundo é o gatilho → corrigir a fuga coluna 111 ↔
-     linha 100 na placa (ou manter a direita sem sono, ~4–5 dias de bateria com 110 mAh).
-   - Se travar mesmo sem sono: trocar o switch do N; depois o socket hotswap.
+   para de responder). O teste sem sono profundo (noite 29→30/11) descarregou a bateria de
+   110 mAh (~40 brownouts); como o N também já travou no USB, **o sono não é a causa**.
+   Próximo: trocar o switch do N; depois o socket/diodo; procurar a fuga coluna 111 ↔ linha 100.
+   Ver [problemas.md](problemas.md#11-tecla-n-travada--n-fantasma).
 2. Depois do N resolvido: voltar a direita para o firmware normal `corne_right`.
 3. Raspberry Pi não pareia por Bluetooth (Windows e Mac pareiam). Baixa prioridade.
 4. Ideias: tela OLED apagando mais rápido (bateria), fonte menor, medir duração real da bateria.

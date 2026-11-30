@@ -87,6 +87,16 @@ Teste em andamento (noite 29→30/11): direita com `corne_right_logging_nosleep`
 - Se travar: **não reiniciar nada**; ligar a direita no USB do Pi e capturar o log de boot
   (ver [operacao.md](operacao.md)).
 
+### Resultado do teste da noite (30/11)
+- Com `corne_right_logging_nosleep` na bateria de 110 mAh, a direita **descarregou**: o histórico
+  mostrou ~40 reinícios `POWER-ON/BROWNOUT` na bateria durante a noite (boots #31–#71). Isso causou
+  a conexão indo e voltando. A estimativa de consumo sem sono foi otimista demais.
+- O N também travou, mas o teste ficou inválido por causa da bateria. Como o N já tinha travado
+  **no USB** (log de boot com `N on`), o **sono profundo não é a causa**. Voltar a direita para
+  firmware **com** sono.
+- Próximo: carregar a bateria; trocar o switch do N; se continuar, trocar o socket/diodo do N e
+  procurar a fuga coluna 111 ↔ linha 100.
+
 ## Lições gerais
 - Confirmar sempre **qual metade** está no USB (serial da placa em `journalctl -k`).
 - Log USB (`zmk-usb-logging`) resolve em minutos o que o multímetro não mostra.
