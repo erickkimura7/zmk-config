@@ -5,7 +5,7 @@
  * standing up. Four 32x32 blocks, top to bottom:
  *     ᛒ 2  /  Mac|Win    profile number + current mode (Mac layer on/off)
  *     PC ✓ /  Base|Lwr.. host connected (USB: "USB", empty profile: "?") +
- *                        layer; this block lights up while a layer is held
+ *                        active layer
  *     E    /  87%        left battery
  *     D    /  64% | ✕    right battery, ✕ = right half not connected
  *
@@ -164,8 +164,10 @@ static void out_update(struct out_state s) {
         snprintf(b, sizeof(b), "PC %s",
                  !s.bonded ? "?" : (s.connected ? LV_SYMBOL_OK : LV_SYMBOL_CLOSE));
     }
-    /* Layer block lights up while Lower / Raise / Adjust is held. */
-    draw_square_ex(1, b, s.layer ? s.layer : "Base", s.layer != NULL);
+    /* Only the text changes with the layer; a lit block was hard to read and
+     * wasted power (see ZMK_STATUS_SCREEN_LAYER_HIGHLIGHT to turn it back on). */
+    draw_square_ex(1, b, s.layer ? s.layer : "Base",
+                   IS_ENABLED(CONFIG_ZMK_STATUS_SCREEN_LAYER_HIGHLIGHT) && s.layer != NULL);
 }
 
 static void bat_update(struct bat_state s) {

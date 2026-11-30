@@ -35,6 +35,11 @@ config ZMK_STATUS_SCREEN_INVERT
     default n
     depends on ZMK_STATUS_SCREEN_PORTRAIT
 
+config ZMK_STATUS_SCREEN_LAYER_HIGHLIGHT
+    bool "Portrait: light up the layer block while Lower/Raise/Adjust is held"
+    default n
+    depends on ZMK_STATUS_SCREEN_PORTRAIT
+
 config ZMK_MAC_PROFILE
     bool "Turn the Mac keymap layer on automatically for one BLE profile"
     default y
