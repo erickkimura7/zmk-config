@@ -106,6 +106,18 @@ td:first-child { font-family: var(--font-key); font-weight: 700; white-space: no
 .kbd { font-family: var(--font-key); font-size: 13px; background: var(--cap); border: 1px solid var(--cap-edge); border-radius: 5px; padding: 0 5px; white-space: nowrap; }
 @media (max-width: 720px) { .kb { --k: 52px; } .key { font-size: 13px; } }
 @media (prefers-reduced-motion: no-preference) { .key { transition: background .12s, border-color .12s; } }
+/* tela OLED (simulação da SSD1306 em pé) */
+.oled-wrap { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.oled {
+  --px: #9fe7ff; --off: #05080c;
+  background: var(--off); border: 6px solid #2a2f3a; border-radius: 6px; padding: 6px 4px;
+  width: 76px; display: flex; flex-direction: column; gap: 0; flex: none;
+  font-family: var(--font-key); color: var(--px); text-align: center;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.oled .blk { height: 64px; display: flex; flex-direction: column; justify-content: center; gap: 2px; font-size: 15px; font-weight: 700; line-height: 1.1; }
+.oled .blk + .blk { border-top: 1px dashed #1b2733; }
+.oled-legend { flex: 1 1 260px; min-width: 0; }
 </style>
 
 <div class="wrap">
@@ -180,8 +192,8 @@ td:first-child { font-family: var(--font-key); font-weight: 700; white-space: no
         <tr><td>Esquerda</td><td><span class="kbd">Lower</span> + <span class="kbd">Raise</span> + <span class="kbd">Shift</span> (canto inferior esquerdo)</td></tr>
         <tr><td>Direita</td><td><span class="kbd">Lower</span> + <span class="kbd">Raise</span> + <span class="kbd">CAPW</span> (canto inferior direito)</td></tr>
         <tr><td>Depois</td><td>Aparece o drive <span class="kbd">NICENANO</span>. Copie o .uf2 da metade certa.</td></tr>
-        <tr><td>Gravado agora</td><td>Esquerda <span class="kbd">59D4…</span>: keymap v2 com perfil Mac. Direita <span class="kbd">91D1…</span>: firmware normal. (29/11)</td></tr>
-        <tr><td>Com OLED</td><td>Esquerda com tela: <span class="kbd">corne_left_oled.uf2</span>. Linha 1: perfil e PC (✓/✕). Linha 2: <span class="kbd">E 87%   D 64%</span>, com <span class="kbd">D ✕</span> = direita desconectada.</td></tr>
+        <tr><td>Gravado agora</td><td>Esquerda <span class="kbd">59D4…</span>: <span class="kbd">corne_left_oled.uf2</span> (keymap v2, perfil Mac e tela OLED). Direita <span class="kbd">91D1…</span>: firmware normal. (29/11)</td></tr>
+        <tr><td>Sem a tela</td><td>Se tirar a OLED, grave o <span class="kbd">corne_left-nice_nano_v2-zmk.uf2</span> na esquerda.</td></tr>
         <tr><td>Reiniciar metade</td><td><span class="kbd">Lower</span> + <span class="kbd">Raise</span> + <span class="kbd">Z</span> (esq.) ou <span class="kbd">/</span> (dir.)</td></tr>
       </table>
     </section>
@@ -197,6 +209,27 @@ td:first-child { font-family: var(--font-key); font-weight: 700; white-space: no
         <tr><td>Lower + N / .</td><td>início / fim da linha (⌘← / ⌘→), no lugar de Home / End</td></tr>
         <tr><td>Acentos</td><td>No Mac, use a fonte de entrada <b>U.S. International – PC</b>: as mesmas teclas mortas do Windows.</td></tr>
       </table>
+    </section>
+
+    <section class="card">
+      <h2>Tela OLED (esquerda)</h2>
+      <div class="oled-wrap">
+        <div class="oled" role="img" aria-label="Exemplo da tela OLED em pé">
+          <div class="blk"><span>ᛒ 2</span><span>Mac</span></div>
+          <div class="blk"><span>PC ✓</span><span>Lwr</span></div>
+          <div class="blk"><span>E</span><span>87%</span></div>
+          <div class="blk"><span>D</span><span>64%</span></div>
+        </div>
+        <table class="oled-legend">
+          <tr><td>ᛒ 2</td><td>perfil Bluetooth (1 = Windows, 2 = Mac). No cabo mostra o símbolo do USB.</td></tr>
+          <tr><td>Mac / Win</td><td>modo atual. Segue o modo Mac de verdade, também quando ligado na mão (Lower + Raise + X).</td></tr>
+          <tr><td>PC ✓ / ✕</td><td>conectado ao computador. <span class="kbd">PC ?</span> = perfil ainda não pareado. No cabo: <span class="kbd">USB</span>.</td></tr>
+          <tr><td>Base / Lwr / Rse / Adj</td><td>camada ativa: nada, Lower, Raise ou Lower + Raise.</td></tr>
+          <tr><td>E 87%</td><td>bateria da esquerda. No cabo mostra ~100% (lê a tensão do USB).</td></tr>
+          <tr><td>D 64% / ✕</td><td>bateria da direita. <span class="kbd">D ✕</span> = direita desconectada.</td></tr>
+          <tr><td>Apaga sozinha</td><td>após 30 s sem digitar, para poupar bateria. Aperte uma tecla para ver.</td></tr>
+        </table>
+      </div>
     </section>
   </div>
 </div>
