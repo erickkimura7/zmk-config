@@ -39,11 +39,17 @@ inclusive ao acordar do sono (módulo `src/mac_profile.c`). Na mão: Lower + Rai
   (útil para carregar no PC e continuar digitando no outro por Bluetooth).
 
 ### Tela OLED (esquerda)
-Firmware `corne_left_oled` (SSD1306 128x32, tela própria em `src/status_screen.c`):
+Firmware `corne_left_oled` (SSD1306 128x32, tela própria em `src/status_screen.c`), lida
+com a tela **em pé**, 4 blocos de cima para baixo:
 ```
-ᛒ 2 Mac   PC ✓      perfil + se o PC está conectado (USB: "USB"; perfil vazio: "parear")
-E 87%   D 64%       bateria da Esquerda e da Direita (D ✕ = direita desconectada)
+ᛒ 2 / Mac      perfil + modo atual (Mac ou Win)
+PC ✓ / Base    PC conectado (USB: "USB", perfil vazio: "?") + camada (Base/Lwr/Rse/Adj)
+E / 87%        bateria da esquerda
+D / 64%        bateria da direita (✕ = desconectada)
 ```
+Opções (Kconfig): `ZMK_STATUS_SCREEN_ROTATE_270` (girar para o outro lado),
+`ZMK_STATUS_SCREEN_INVERT`, `ZMK_STATUS_SCREEN_LAYER_HIGHLIGHT`,
+`ZMK_STATUS_SCREEN_PORTRAIT=n` (tela deitada de 2 linhas).
 Sem a tela instalada, use o `corne_left` normal.
 
 ### Gravar firmware sem curto no RST
