@@ -25,3 +25,10 @@ include:
     snippet: zmk-usb-logging
     cmake-args: -DCONFIG_ZMK_RESET_REASON_LOG=y
     artifact-name: corne_right_logging
+  # Teste: direita com log e SEM sono profundo (o N trava depois de muito tempo
+  # parado; no sono as colunas ficam em 3,3 V continuo e uma fuga 111->100 piora).
+  - board: nice_nano_v2
+    shield: corne_right
+    snippet: zmk-usb-logging
+    cmake-args: -DCONFIG_ZMK_RESET_REASON_LOG=y -DCONFIG_ZMK_SLEEP=n
+    artifact-name: corne_right_logging_nosleep
