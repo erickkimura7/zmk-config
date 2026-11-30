@@ -1,6 +1,8 @@
 # zmk-config — Corne + nice!nano v2 (clone)
 
-Firmware ZMK (v0.3) compilado via GitHub Actions. O keymap completo, com
+Firmware ZMK (v0.3) compilado via GitHub Actions.
+
+**Memória do projeto** (estado atual, hardware, problemas e soluções): [`docs/projeto/`](docs/projeto/README.md). O keymap completo, com
 desenho de cada camada, está em `config/corne.keymap`.
 
 ## Uso no dia a dia
