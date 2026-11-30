@@ -97,6 +97,15 @@ Teste em andamento (noite 29→30/11): direita com `corne_right_logging_nosleep`
 - Próximo: carregar a bateria; trocar o switch do N; se continuar, trocar o socket/diodo do N e
   procurar a fuga coluna 111 ↔ linha 100.
 
+### Isolamento do N (30/11, manhã)
+- Boot com o switch do N **fora**: `N on` 63 ms depois de ligar → não é o switch.
+- Boot com o switch fora **e uma perna do diodo do N levantada**: `N on` 62 ms depois de
+  ligar → também não é o socket nem o diodo do N.
+- Conclusão: ligação direta **coluna 111 ↔ linha 100** em outro ponto — trilhas do PCB da
+  direita ou o próprio nice!nano `91D1` (pinos `111` e `100`).
+- Próximo: medir `111`↔`100` no nice!nano solto e no PCB sem o nice!nano (Ω e modo diodo);
+  se nada aparecer, trocar os nice!nano entre as metades.
+
 ## Lições gerais
 - Confirmar sempre **qual metade** está no USB (serial da placa em `journalctl -k`).
 - Log USB (`zmk-usb-logging`) resolve em minutos o que o multímetro não mostra.
